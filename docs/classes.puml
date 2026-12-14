@@ -1,0 +1,77 @@
+@startuml
+skinparam classAttributeIconSize 0
+enum Role { CLIENT VENDEUR ADMIN }
+enum StatutBoutique { EN_ATTENTE VALIDEE SUSPENDUE }
+enum EtatOffre { NEUF OCCASION }
+enum TypeMouvement { ENTREE SORTIE RESERVATION LIBERATION AJUSTEMENT }
+enum StatutCommande { EN_ATTENTE PAYEE EN_PREPARATION EXPEDIEE LIVREE ANNULEE EXPIREE }
+enum StatutSousCommande { EN_ATTENTE PAYEE EN_PREPARATION EXPEDIEE LIVREE ANNULEE }
+enum StatutPaiement { INITIE REUSSI ECHOUE REMBOURSE }
+enum StatutSuivi { PREPAREE EXPEDIEE EN_TRANSIT LIVREE ECHEC }
+
+class Utilisateur {
+  -id: long
+  -nom: String
+  -email: String
+  -motDePasseHash: String
+  -sel: String
+  -telephone: String
+  -role: Role
+}
+class Adresse { -id: long -ligne: String -ville: String -parDefaut: boolean }
+class Boutique {
+  -id: long -nom: String -description: String -reversement: String
+  -statut: StatutBoutique -tauxCommission: BigDecimal
+  +valider() +suspendre() +reactiver()
+}
+class Categorie { -id: long -nom: String -tauxCommission: BigDecimal }
+class Produit { -id: long -nom: String -description: String -marque: String }
+class AttributProduit { -nom: String -valeur: String }
+class Offre {
+  -id: long -prix: BigDecimal -etat: EtatOffre
+  -stockPhysique: int -stockReserve: int -seuilAlerte: int
+  -active: boolean -version: int
+  +stockDisponible(): int
+  +reserver(q: int) +liberer(q: int) +decrementer(q: int)
+}
+class MouvementStock { -type: TypeMouvement -quantite: int -date: LocalDateTime }
+class Panier { +ajouter(o: Offre, q: int) +retirer(o: Offre) +total(): BigDecimal }
+class LignePanier { -quantite: int }
+class Commande {
+  -id: long -statut: StatutCommande -total: BigDecimal -dateCreation: LocalDateTime
+  +calculerTotal(): BigDecimal +recalculerStatut() +expirer() +annuler()
+}
+class SousCommande {
+  -id: long -statut: StatutSousCommande -sousTotal: BigDecimal
+  +changerStatut(s: StatutSousCommande)
+}
+class LigneCommande {
+  -quantite: int -prixUnitaire: BigDecimal -tauxCommission: BigDecimal
+  +sousTotal(): BigDecimal +commission(): BigDecimal +netVendeur(): BigDecimal
+}
+class Paiement { -idTransaction: String -montant: BigDecimal -statut: StatutPaiement }
+class Expedition { -transporteur: String -numeroSuivi: String }
+class EvenementSuivi { -statut: StatutSuivi -date: LocalDateTime }
+class Avis { -note: int -commentaire: String -date: LocalDateTime }
+
+Utilisateur "1" *-- "0..*" Adresse
+Utilisateur "1" -- "0..*" Boutique : possède >
+Categorie "0..1" o-- "0..*" Categorie : sous-catégories
+Categorie "1" -- "0..*" Produit
+Produit "1" *-- "0..*" AttributProduit
+Produit "1" -- "0..*" Offre
+Boutique "1" -- "0..*" Offre
+Offre "1" *-- "0..*" MouvementStock
+Utilisateur "1" -- "1" Panier
+Panier "1" *-- "0..*" LignePanier
+LignePanier "0..*" -- "1" Offre
+Utilisateur "1" -- "0..*" Commande : passe >
+Commande "1" *-- "1..*" SousCommande
+SousCommande "0..*" -- "1" Boutique
+SousCommande "1" *-- "1..*" LigneCommande
+LigneCommande "0..*" -- "1" Offre
+Commande "1" -- "0..*" Paiement
+SousCommande "1" -- "0..1" Expedition
+Expedition "1" *-- "0..*" EvenementSuivi
+LigneCommande "1" -- "0..1" Avis
+@enduml
